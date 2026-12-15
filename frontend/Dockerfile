@@ -18,14 +18,17 @@ COPY index.html ./index.html
 # COPY .env ./
 RUN npm run build
 
-FROM nginx:stable-alpine AS production-stage
+# nginx as uid 101 on port 8080. The digest pins the content of the tag.
+FROM nginx/nginx-unprivileged:stable-alpine-slim@sha256:2f4941bde3c236817a85477f838e0a327cca4f221a20d01bcd49d5b34153636f AS production-stage
 
-RUN apk add --update bash && rm -rf /var/cache/apk/*
+# The alpine base lags the package repository of Alpine: take every fixed package.
+USER root
+RUN apk upgrade --no-cache && mkdir /app
+USER 101
 
-RUN mkdir /app
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build-stage /app/dist/spa /app
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
 
